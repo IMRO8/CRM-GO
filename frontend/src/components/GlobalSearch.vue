@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import {ref,watch} from 'vue'
+import {useRouter} from 'vue-router'
+import {api} from '@/services/api'
+const model=defineModel<boolean>({required:true}),query=ref(''),results=ref<any[]>([]),loading=ref(false),router=useRouter();let timer:number
+watch(query,(q)=>{clearTimeout(timer);if(q.trim().length<2){results.value=[];return};timer=window.setTimeout(async()=>{loading.value=true;try{results.value=(await api.get('/search',{params:{q}})).data.data}finally{loading.value=false}},220)})
+function open(item:any){model.value=false;query.value='';router.push({name:'document',params:{doctype:item.doctype,id:item.id}})}
+</script>
+<template><v-dialog v-model="model" max-width="680"><v-card class="search-card"><v-text-field v-model="query" autofocus hide-details placeholder="Search customers, invoices, items, projects…" prepend-inner-icon="mdi-magnify" variant="solo" flat :loading="loading"/><v-divider/><div v-if="query.length<2" class="search-empty"><v-icon>mdi-text-search</v-icon><p>Type at least two characters to search every document you can access.</p></div><v-list v-else-if="results.length" lines="two" class="py-2"><v-list-item v-for="item in results" :key="item.id" @click="open(item)"><template #prepend><v-avatar color="#e8f3f0" rounded="lg"><v-icon color="primary">mdi-file-document-outline</v-icon></v-avatar></template><v-list-item-title class="font-weight-bold">{{ item.name }}</v-list-item-title><v-list-item-subtitle>{{ item.doctype }} · {{ item.data[Object.keys(item.data)[0]] }}</v-list-item-subtitle><template #append><v-chip size="x-small" variant="tonal">{{ item.workflow_state }}</v-chip></template></v-list-item></v-list><div v-else class="search-empty"><p>No matching documents.</p></div></v-card></v-dialog></template>
+<style scoped>.search-card{overflow:hidden}.search-empty{min-height:150px;display:grid;place-items:center;align-content:center;gap:10px;color:#71817e;font-size:.8rem;text-align:center;padding:30px}.search-empty .v-icon{font-size:30px;color:#9caaa7}</style>
